@@ -63,12 +63,17 @@ et des calques de la version pop-up :
   déborde sur la façade, et chaque fenêtre a sa propre teinte (ampoule, lampe chaude, bougie).
 - **Lune**, **étoile**, **étoile filante**, **flocon**, **lanterne**.
 - **Voile de nuit** (`voile_nuit.png`) : un bleu nuit transparent, plus foncé en haut, comme un vrai ciel.
+- **Le dessin au clair de lune** (`traits_nuit.png`) : les traits de la carte, recopiés en bleu très clair.
+  Il descend avec le voile et se pose dessus : sans lui, le voile assombrirait le dessin imprimé au point qu'on ne verrait plus la carte,
+  seulement les lumières. Comme ça, la carte reste lisible, comme un dessin à la craie sur un ciel de nuit.
 
 Le script calcule aussi les positions, rangées dans `elements.json` :
 
 - **Les fenêtres** sont trouvées automatiquement (`detecter_fenetres.py`) : dans le dessin, ce sont les petites zones blanches fermées
-  et presque rectangulaires des maisons. Les bandes très allongées (l'espace entre deux poutres) sont écartées,
-  et les deux fenêtres du château ont été ajoutées à la main.
+  et presque rectangulaires des maisons. Mais la détection trouve aussi les **panneaux de mur entre les poutres**
+  des colombages : la liste `blender/outils/fenetres.json` a donc été **triée à la main**, pour ne garder que les vraies
+  fenêtres (celles qui ont un cadre, des croisillons ou des volets). Quelques petites fenêtres que la détection
+  avait ratées y ont été ajoutées, ainsi que la fenêtre de la tour du château. Seules les vitres s'allument, jamais les murs.
 - **Les guirlandes** suivent le haut des toits (le bord supérieur du calque des maisons et du château), avec une ampoule tous les 34 à 40 pixels.
   Sur le pont, elles pendent entre des piquets plantés sur le parapet (une demi-sinusoïde entre deux piquets).
 - **Les sapins** reçoivent des ampoules de couleur posées au hasard dans leur silhouette, jamais trop près l'une de l'autre.
@@ -85,9 +90,9 @@ La collection *Carte imprimée* sert seulement de repère : elle est cachée au 
 
 | Collection | Contenu |
 |---|---|
-| 1 - La nuit tombe | Le voile, la lune, 26 étoiles |
+| 1 - La nuit tombe | Le voile, le dessin en traits clairs, la lune, 26 étoiles |
 | 2 - La cigogne et sa lanterne | Le vide *Cigogne*, ses 3 morceaux (corps, 2 ailes) et la lanterne |
-| 3 - La ville s'allume | 5 néons, 30 fenêtres, 121 ampoules rangées par guirlande (maisons, château, pont, sapins) |
+| 3 - La ville s'allume | 5 néons, 19 fenêtres, 121 ampoules rangées par guirlande (maisons, château, pont, sapins) |
 | 4 - Le ciel | 2 étoiles filantes |
 | 5 - La neige | 64 flocons |
 
@@ -102,8 +107,8 @@ ont une période qui divise 120 images (20, 24, 30, 40, 60 ou 120), et leurs sin
 
 **Des fenêtres qui vivent.** Une vraie lampe s'allume d'un coup : les fenêtres passent de 0 à 1 en interpolation
 **Constant** (un interrupteur), sans rebond. Et toutes ne font pas pareil (fonction `construire_fenetres`) :
-la plupart s'allument quand la cigogne passe, quelques-unes grésillent (vieux néon de cuisine),
-5 restent noires (personne à la maison), et pendant la boucle quelqu'un éteint puis rallume,
+la plupart s'allument quand la cigogne passe, 3 grésillent (vieux néon de cuisine),
+2 restent noires (personne à la maison), et pendant la boucle quelqu'un éteint puis rallume,
 ou rentre tard et allume sa fenêtre un moment.
 
 **Le grésillement des néons** : des images clés en interpolation **Constant** (allumé, éteint, allumé, éteint, allumé),
@@ -161,7 +166,7 @@ mais par notre composant **`nuit-boucle.js`** :
 - il met l'animation en pause quand MindAR perd la carte (`targetLost`) et la reprend quand il la retrouve (`targetFound`).
 
 En plus, `ordre-lumieres.js` fixe l'**ordre d'affichage** des images transparentes : d'abord le voile,
-puis le ciel, les fenêtres, les néons, les ampoules, et enfin la cigogne et la neige.
+puis le dessin en traits clairs, le ciel, les fenêtres, les néons, les ampoules, et enfin la cigogne et la neige.
 Sans lui, three.js trie les objets transparents d'après leur distance à la caméra et, selon l'angle du téléphone,
 le voile pourrait passer devant une fenêtre et l'éteindre.
 

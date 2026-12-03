@@ -118,6 +118,14 @@ rgb=np.dstack([np.full((H4,W4),c) for c in (10,20,52)]).astype(np.float32)
 rgb=rgb*(1-t[...,None]*0.25)+np.array([28,40,86])*t[...,None]*0.25
 save_rgba('voile_nuit', rgb, a)
 
+# ---------- le dessin « au clair de lune » : les traits de la carte en bleu très clair, posés sur le voile.
+# Sans eux, le voile cache la carte : on ne verrait plus que les lumières.
+carte_t = np.array(Image.open(os.path.join(SRC,'impression','carte-a-imprimer.png')).convert('RGBA')).astype(np.float32)
+fond_t = carte_t[:,:,:3]*(carte_t[:,:,3:]/255) + 255*(1-carte_t[:,:,3:]/255)
+g_t = cv2.resize(fond_t.mean(2), (2048, 1001), interpolation=cv2.INTER_AREA)
+a_t = np.clip((215 - g_t) / 110, 0, 1) * 0.92
+save_rgba('traits_nuit', np.dstack([np.full(g_t.shape, c) for c in (214, 226, 255)]).astype(np.float32), a_t)
+
 # ---------- positions : fenêtres, guirlandes, sapins
 # ---------- fenêtres allumées : une image par fenêtre, qui suit sa vraie forme dans le dessin
 # La lumière remplit seulement l'intérieur blanc de la fenêtre : les traits du dessin (cadre, croisillons,

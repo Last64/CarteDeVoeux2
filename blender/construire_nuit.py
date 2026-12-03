@@ -216,14 +216,18 @@ def allumer(ob, f_on, taille=1.0, gresille=False):
 
 # ================================================================== 5. LA NUIT TOMBE
 def construire_voile(coll):
-    """Un store bleu nuit : son origine est en haut de la carte, il descend en s'étirant (échelle Y)."""
-    haut = H_PX / 2
-    ob = plan("Voile_nuit", "voile_nuit", (0, 0, W_PX, H_PX), coll, z=0.002, pivot_px=(W_PX / 2, 0))
-    ob.scale = (1, ETEINT, 1)
-    cle(ob, 'scale', 1, NUIT_DEBUT, ETEINT, 'SINE', 'EASE_OUT')
-    cle(ob, 'scale', 1, NUIT_FIN, 1.0)
-    cle(ob, 'scale', 1, FIN, 1.0)                               # la nuit reste
-    return ob
+    """Un store bleu nuit : son origine est en haut de la carte, il descend en s'étirant (échelle Y).
+    Par-dessus, le dessin de la carte en traits bleu très clair (« au clair de lune ») descend avec lui :
+    sans lui, le voile cacherait la carte et on ne verrait plus que les lumières."""
+    objets = []
+    for nom, image, z in (("Voile_nuit", "voile_nuit", 0.002), ("Traits_nuit", "traits_nuit", 0.0025)):
+        ob = plan(nom, image, (0, 0, W_PX, H_PX), coll, z=z, pivot_px=(W_PX / 2, 0))
+        ob.scale = (1, ETEINT, 1)
+        cle(ob, 'scale', 1, NUIT_DEBUT, ETEINT, 'SINE', 'EASE_OUT')
+        cle(ob, 'scale', 1, NUIT_FIN, 1.0)
+        cle(ob, 'scale', 1, FIN, 1.0)                               # la nuit reste
+        objets.append(ob)
+    return objets
 
 
 def construire_lune(coll):
@@ -384,7 +388,7 @@ def construire_fenetres(coll):
     - quelques-unes restent noires (personne à la maison) ;
     - d'autres vivent pendant la boucle : quelqu'un éteint puis rallume, ou rentre tard et allume.
       Leurs changements tombent entre les images 228 et 348, et l'état est le même à 228 et à 348."""
-    roles = ['normale'] * 18 + ['gresille'] * 4 + ['noire'] * 5 + ['va-et-vient'] * 4 + ['rentre-tard'] * 4
+    roles = ['normale'] * 12 + ['gresille'] * 3 + ['noire'] * 2 + ['va-et-vient'] * 2 + ['rentre-tard'] * 2
     random.shuffle(roles)
     for i, f in enumerate(EL['fenetres']):
         role = roles[i % len(roles)]
