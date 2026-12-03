@@ -32,75 +32,12 @@
  "fenetres": [
   {
    "box": [
-    566,
-    596,
-    617,
-    651
-   ],
-   "img": "fenetres/fenetre_00"
-  },
-  {
-   "box": [
-    537,
-    599,
-    584,
-    652
-   ],
-   "img": "fenetres/fenetre_01"
-  },
-  {
-   "box": [
-    425,
-    622,
-    467,
-    670
-   ],
-   "img": "fenetres/fenetre_02"
-  },
-  {
-   "box": [
-    449,
-    628,
-    490,
-    674
-   ],
-   "img": "fenetres/fenetre_03"
-  },
-  {
-   "box": [
-    425,
-    651,
-    467,
-    706
-   ],
-   "img": "fenetres/fenetre_04"
-  },
-  {
-   "box": [
-    449,
-    654,
-    490,
-    709
-   ],
-   "img": "fenetres/fenetre_05"
-  },
-  {
-   "box": [
-    607,
-    664,
-    668,
-    714
-   ],
-   "img": "fenetres/fenetre_06"
-  },
-  {
-   "box": [
     703,
     670,
     739,
     718
    ],
-   "img": "fenetres/fenetre_07"
+   "img": "fenetres/fenetre_00"
   },
   {
    "box": [
@@ -109,7 +46,7 @@
     440,
     799
    ],
-   "img": "fenetres/fenetre_08"
+   "img": "fenetres/fenetre_01"
   },
   {
    "box": [
@@ -118,7 +55,7 @@
     679,
     787
    ],
-   "img": "fenetres/fenetre_09"
+   "img": "fenetres/fenetre_02"
   },
   {
    "box": [
@@ -127,7 +64,7 @@
     740,
     784
    ],
-   "img": "fenetres/fenetre_10"
+   "img": "fenetres/fenetre_03"
   },
   {
    "box": [
@@ -136,7 +73,7 @@
     524,
     806
    ],
-   "img": "fenetres/fenetre_11"
+   "img": "fenetres/fenetre_04"
   },
   {
    "box": [
@@ -145,7 +82,7 @@
     784,
     786
    ],
-   "img": "fenetres/fenetre_12"
+   "img": "fenetres/fenetre_05"
   },
   {
    "box": [
@@ -154,25 +91,7 @@
     188,
     958
    ],
-   "img": "fenetres/fenetre_13"
-  },
-  {
-   "box": [
-    747,
-    682,
-    780,
-    733
-   ],
-   "img": "fenetres/fenetre_14"
-  },
-  {
-   "box": [
-    758,
-    682,
-    789,
-    733
-   ],
-   "img": "fenetres/fenetre_15"
+   "img": "fenetres/fenetre_06"
   },
   {
    "box": [
@@ -181,7 +100,7 @@
     733,
     857
    ],
-   "img": "fenetres/fenetre_16"
+   "img": "fenetres/fenetre_07"
   },
   {
    "box": [
@@ -190,7 +109,7 @@
     771,
     851
    ],
-   "img": "fenetres/fenetre_17"
+   "img": "fenetres/fenetre_08"
   },
   {
    "box": [
@@ -199,7 +118,7 @@
     493,
     914
    ],
-   "img": "fenetres/fenetre_18"
+   "img": "fenetres/fenetre_09"
   },
   {
    "box": [
@@ -208,7 +127,34 @@
     518,
     913
    ],
-   "img": "fenetres/fenetre_19"
+   "img": "fenetres/fenetre_10"
+  },
+  {
+   "box": [
+    747,
+    682,
+    789,
+    733
+   ],
+   "img": "fenetres/fenetre_11"
+  },
+  {
+   "box": [
+    795,
+    693,
+    825,
+    738
+   ],
+   "img": "fenetres/fenetre_12"
+  },
+  {
+   "box": [
+    812,
+    696,
+    842,
+    742
+   ],
+   "img": "fenetres/fenetre_13"
   },
   {
    "box": [
@@ -217,7 +163,7 @@
     2325,
     404
    ],
-   "img": "fenetres/fenetre_20"
+   "img": "fenetres/fenetre_14"
   }
  ],
  "ampoules": [

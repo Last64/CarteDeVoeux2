@@ -119,8 +119,8 @@ ont une période qui divise 120 images (20, 24, 30, 40, 60 ou 120), et leurs sin
 
 **Des fenêtres qui vivent.** Une vraie lampe s'allume d'un coup : les fenêtres passent de 0 à 1 en interpolation
 **Constant** (un interrupteur), sans rebond. Et toutes ne font pas pareil (fonction `construire_fenetres`) :
-la plupart s'allument quand la cigogne passe, 3 grésillent (vieux néon de cuisine),
-2 restent noires (personne à la maison), et pendant la boucle quelqu'un éteint puis rallume,
+la plupart s'allument quand la cigogne passe, 2 grésillent (vieux néon de cuisine),
+1 reste noire (personne à la maison), et pendant la boucle quelqu'un éteint puis rallume,
 ou rentre tard et allume sa fenêtre un moment.
 
 **Le grésillement des néons** : des images clés en interpolation **Constant** (allumé, éteint, allumé, éteint, allumé),

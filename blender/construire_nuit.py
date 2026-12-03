@@ -420,7 +420,8 @@ def construire_fenetres(coll):
     - quelques-unes restent noires (personne à la maison) ;
     - d'autres vivent pendant la boucle : quelqu'un éteint puis rallume, ou rentre tard et allume.
       Leurs changements tombent entre les images 228 et 348, et l'état est le même à 228 et à 348."""
-    roles = ['normale'] * 12 + ['gresille'] * 3 + ['noire'] * 2 + ['va-et-vient'] * 2 + ['rentre-tard'] * 2
+    roles = ['gresille'] * 2 + ['noire'] * 1 + ['va-et-vient'] * 2 + ['rentre-tard'] * 1
+    roles += ['normale'] * max(0, len(EL['fenetres']) - len(roles))
     random.shuffle(roles)
     for i, f in enumerate(EL['fenetres']):
         role = roles[i % len(roles)]
