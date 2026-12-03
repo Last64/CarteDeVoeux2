@@ -10,7 +10,8 @@ Quand on vise la carte avec un téléphone :
 2. **La cigogne apporte la lumière.** Elle traverse la carte de droite à gauche avec une lanterne au bec.
    Partout où elle passe, la ville s'allume : les guirlandes du château et les sapins de Noël,
    puis les néons du **2027** (ils grésillent avant de s'allumer, comme de vrais néons),
-   les guirlandes du pont, et enfin les fenêtres et les toits des maisons.
+   les guirlandes du pont, les fenêtres et les toits des maisons, et pour finir la guirlande des vignes
+   et les lumières accrochées dans la treille.
 3. **« Meilleurs Voeux » s'allume** en néon bleu quand la cigogne est partie.
    Deux étoiles filantes traversent le ciel.
 4. **La ville reste allumée.** Ensuite, rien ne s'éteint : les guirlandes et les étoiles scintillent,
@@ -54,7 +55,11 @@ Elles sont fabriquées par `blender/outils/preparer_elements.py` (Python, avec l
 et des calques de la version pop-up :
 
 - **Néons du 2027** (`neon_chiffre_*.png`) : le contour de chaque chiffre, avec un cœur blanc chaud et un halo doré flou.
-- **Néon du texte** (`neon_texte.png`) : les lettres fines du dessin imprimé, avec un halo bleu.
+  Dans le dessin, le **0 est ouvert en bas** (la rivière en sort) : en néon, il se lisait comme un « ∩ ».
+  Le script le referme (fonction `fermer_zero`) : un fond arrondi relie les deux jambes en suivant leur direction,
+  avec la même épaisseur de trait que le haut du 0, et descend à peine sous la ligne des autres chiffres.
+- **Néon du texte** (`neon_texte.png`) : les lettres du dessin imprimé, un peu épaissies, avec un vrai halo bleu
+  (aussi fort que celui du 2027 : avant, « Meilleurs Voeux » paraissait terne à côté).
 - **Ampoules** (`ampoule_*.png`) : un point blanc entouré d'un halo de couleur (chaud, rouge, vert, bleu, or).
 - **Fenêtres allumées** (`fenetres/fenetre_*.png`) : **une image par fenêtre**, découpée dans le dessin.
   La lumière remplit seulement l'intérieur blanc de la fenêtre : le cadre, les croisillons et les colombages
@@ -66,6 +71,9 @@ et des calques de la version pop-up :
 - **Le dessin au clair de lune** (`traits_nuit.png`) : les traits de la carte, recopiés en bleu très clair.
   Il descend avec le voile et se pose dessus : sans lui, le voile assombrirait le dessin imprimé au point qu'on ne verrait plus la carte,
   seulement les lumières. Comme ça, la carte reste lisible, comme un dessin à la craie sur un ciel de nuit.
+  Dans Blender, il est coupé en **20 bandes horizontales** (*Traits_nuit_00* à *_19*) : chaque bande se déroule quand le
+  bord du store passe sur elle. Avant, le dessin entier s'étirait avec le voile : pendant la tombée de la nuit, il était
+  écrasé et on voyait le 2027 et « Meilleurs Voeux » en double.
 
 Le script calcule aussi les positions, rangées dans `elements.json` :
 
@@ -77,6 +85,10 @@ Le script calcule aussi les positions, rangées dans `elements.json` :
 - **Les guirlandes** suivent le haut des toits (le bord supérieur du calque des maisons et du château), avec une ampoule tous les 34 à 40 pixels.
   Sur le pont, elles pendent entre des piquets plantés sur le parapet (une demi-sinusoïde entre deux piquets).
 - **Les sapins** reçoivent des ampoules de couleur posées au hasard dans leur silhouette, jamais trop près l'une de l'autre.
+- **À gauche**, les vignes et les feuilles restaient dans le noir, alors que tout le reste brillait : une guirlande
+  court sur la crête de la colline des vignes (10 ampoules), et 12 petites lumières blanc chaud et or sont accrochées
+  dans la treille (posées au hasard dans le calque des feuilles, comme pour les sapins). Elles s'allument en dernier,
+  quand la cigogne quitte la carte.
 
 ### 2. Blender : `blender/carte_nuit.blend`
 
@@ -90,9 +102,9 @@ La collection *Carte imprimée* sert seulement de repère : elle est cachée au 
 
 | Collection | Contenu |
 |---|---|
-| 1 - La nuit tombe | Le voile, le dessin en traits clairs, la lune, 26 étoiles |
+| 1 - La nuit tombe | Le voile, le dessin en traits clairs (20 bandes), la lune, 26 étoiles |
 | 2 - La cigogne et sa lanterne | Le vide *Cigogne*, ses 3 morceaux (corps, 2 ailes) et la lanterne |
-| 3 - La ville s'allume | 5 néons, 19 fenêtres, 121 ampoules rangées par guirlande (maisons, château, pont, sapins) |
+| 3 - La ville s'allume | 5 néons, 19 fenêtres, 143 ampoules rangées par guirlande (maisons, château, pont, sapins, vignes, feuilles) |
 | 4 - Le ciel | 2 étoiles filantes |
 | 5 - La neige | 64 flocons |
 
@@ -141,7 +153,7 @@ et à transparence douce (`alphaMode BLEND`) : ce sont des lumières, leur halo 
 | ~55 → 85 | Guirlandes du château et des sapins |
 | ~89 → 144 | Néons 7, 2, 0, 2 (avec grésillement) |
 | ~85 → 145 | Guirlandes du pont |
-| ~140 → 200 | Fenêtres et guirlandes des maisons |
+| ~140 → 200 | Fenêtres et guirlandes des maisons, puis guirlande des vignes et lumières de la treille |
 | 204 | « Meilleurs Voeux » s'allume |
 | 228 → 348 | **La boucle** : tout reste allumé, scintille et respire ; deux étoiles filantes (240 et 290) |
 | 348 | Identique à l'image 228 : la page repart à 228, le raccord ne se voit pas |
@@ -164,6 +176,10 @@ mais par notre composant **`nuit-boucle.js`** :
 
 - il joue l'animation depuis le début une seule fois, puis repart à l'image 228 au lieu de 0 : la ville reste allumée ;
 - il met l'animation en pause quand MindAR perd la carte (`targetLost`) et la reprend quand il la retrouve (`targetFound`).
+
+`xr-mode-ui="enabled: false"` cache le bouton « casque VR / plein écran » d'A-Frame (sur un téléphone Android,
+appuyer dessus faisait quitter la réalité augmentée). Avant A-Frame 1.6, ce réglage s'appelait `vr-mode-ui` :
+l'ancien nom ne fait plus rien.
 
 En plus, `ordre-lumieres.js` fixe l'**ordre d'affichage** des images transparentes : d'abord le voile,
 puis le dessin en traits clairs, le ciel, les fenêtres, les néons, les ampoules, et enfin la cigogne et la neige.
@@ -206,5 +222,7 @@ La caméra ne fonctionne qu'en **https**, d'où GitHub Pages :
 - **Comment l'animation reste-t-elle allumée ?** Un glTF contient une seule animation, qui se joue du début à la fin.
   Notre composant `nuit-boucle.js` la joue une fois, puis ne rejoue que la fin (images 228 → 348), où tout est allumé.
   Comme toutes les périodes divisent 120 images, l'image 348 est identique à l'image 228.
+- **Pourquoi le 0 a-t-il été refermé ?** Dans le dessin, la rivière sort du 0 par le bas. En néon, on ne voyait plus
+  que le contour du 0 ouvert, qui se lisait comme un « ∩ » : « 2∩27 ». Un néon doit se lire de loin, donc il est fermé.
 - **Pourquoi un modificateur Cycles pour la neige ?** Une chute = 2 images clés. Le modificateur la répète à l'infini :
   pas besoin de poser des dizaines d'images clés par flocon.
