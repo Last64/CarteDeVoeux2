@@ -9,7 +9,7 @@ rien ne sort de la carte, c'est la LUMIÈRE qui raconte.
   2. La cigogne traverse la carte de droite à gauche en portant une lanterne.
      Partout où elle passe, la ville s'allume : guirlandes sur le château et les sapins,
      néons du « 2027 » qui grésillent avant de s'allumer, guirlandes du pont,
-     fenêtres et guirlandes des maisons.
+     fenêtres et guirlandes des maisons, et pour finir la guirlande des vignes et les lumières de la treille.
   3. Une fois la cigogne partie, « Meilleurs Voeux » s'allume en néon bleu.
      Deux étoiles filantes traversent le ciel.
   4. Ensuite la ville RESTE allumée : la page web rejoue en boucle les images 228 → 348
@@ -217,17 +217,47 @@ def allumer(ob, f_on, taille=1.0, gresille=False):
 # ================================================================== 5. LA NUIT TOMBE
 def construire_voile(coll):
     """Un store bleu nuit : son origine est en haut de la carte, il descend en s'étirant (échelle Y).
-    Par-dessus, le dessin de la carte en traits bleu très clair (« au clair de lune ») descend avec lui :
-    sans lui, le voile cacherait la carte et on ne verrait plus que les lumières."""
-    objets = []
-    for nom, image, z in (("Voile_nuit", "voile_nuit", 0.002), ("Traits_nuit", "traits_nuit", 0.0025)):
-        ob = plan(nom, image, (0, 0, W_PX, H_PX), coll, z=z, pivot_px=(W_PX / 2, 0))
+    Par-dessus, le dessin de la carte en traits bleu très clair (« au clair de lune ») : sans lui, le voile
+    cacherait la carte et on ne verrait plus que les lumières.
+    Le dessin ne peut pas descendre en s'étirant comme le voile : il serait écrasé, et pendant la descente on
+    voyait le 2027 et « Meilleurs Voeux » en double (le dessin écrasé par-dessus le dessin imprimé).
+    Il est donc coupé en BANDES horizontales : chaque bande se déroule quand le bord du store passe sur elle.
+    Seule la bande qui est sous le bord du store est un peu écrasée, sur quelques millimètres."""
+    voile = plan("Voile_nuit", "voile_nuit", (0, 0, W_PX, H_PX), coll, z=0.002, pivot_px=(W_PX / 2, 0))
+    voile.scale = (1, ETEINT, 1)
+    cle(voile, 'scale', 1, NUIT_DEBUT, ETEINT, 'SINE', 'EASE_OUT')
+    cle(voile, 'scale', 1, NUIT_FIN, 1.0)
+    cle(voile, 'scale', 1, FIN, 1.0)                                   # la nuit reste
+
+    def bord_du_store(y_px):
+        """Image (avec décimales) où le bas du store atteint la hauteur y_px du dessin.
+        Le store suit une courbe Sine Ease Out : échelle = ETEINT + (1 - ETEINT) * sin(t * pi / 2)."""
+        e = min(max((y_px / H_PX - ETEINT) / (1 - ETEINT), 0.0), 1.0)
+        return NUIT_DEBUT + (NUIT_FIN - NUIT_DEBUT) * math.asin(e) * 2 / math.pi
+
+    mat = materiau_image("traits_nuit")
+    N = 20                                                             # 20 bandes de 62 px (environ 5 mm sur la carte)
+    for k in range(N):
+        y0, y1 = H_PX * k / N, H_PX * (k + 1) / N
+        me = bpy.data.meshes.new(f"Traits_nuit_{k:02d}_plan")
+        # le pivot (l'origine) est en haut de la bande : elle se déroule vers le bas, comme le store
+        me.from_pydata([(-W_PX / 2 * K, -(y1 - y0) * K, 0), (W_PX / 2 * K, -(y1 - y0) * K, 0),
+                        (W_PX / 2 * K, 0, 0), (-W_PX / 2 * K, 0, 0)], [], [(0, 1, 2, 3)])
+        uv = me.uv_layers.new(name="UVMap")
+        for i, c in enumerate([(0, 1 - y1 / H_PX), (1, 1 - y1 / H_PX), (1, 1 - y0 / H_PX), (0, 1 - y0 / H_PX)]):
+            uv.data[i].uv = c                                          # seulement le morceau de l'image qui va dans la bande
+        me.materials.append(mat)
+        ob = bpy.data.objects.new(f"Traits_nuit_{k:02d}", me)
+        coll.objects.link(ob)
+        ob.location = (*px(W_PX / 2, y0), 0.0025)
+        f0, f1 = bord_du_store(y0), bord_du_store(y1)
         ob.scale = (1, ETEINT, 1)
-        cle(ob, 'scale', 1, NUIT_DEBUT, ETEINT, 'SINE', 'EASE_OUT')
-        cle(ob, 'scale', 1, NUIT_FIN, 1.0)
-        cle(ob, 'scale', 1, FIN, 1.0)                               # la nuit reste
-        objets.append(ob)
-    return objets
+        if f0 > NUIT_DEBUT:
+            cle(ob, 'scale', 1, NUIT_DEBUT, ETEINT, 'CONSTANT')       # pas encore atteinte par le store
+        cle(ob, 'scale', 1, f0, ETEINT, 'LINEAR')                      # le bord du store arrive en haut de la bande...
+        cle(ob, 'scale', 1, f1, 1.0)                                   # ... et en bas : la bande est déroulée
+        cle(ob, 'scale', 1, FIN, 1.0)
+    return voile
 
 
 def construire_lune(coll):
@@ -370,6 +400,8 @@ def construire_neons(coll):
     b = EL['neon_texte']
     ob = plan("Neon_texte", "neon_texte", b, coll, z=0.005)
     allumer(ob, TEXTE_ON, gresille=True)
+    for ax in (0, 1):                                                  # il respire aussi (comme le 2027)
+        sinus(ob, 'scale', ax, 0.012, 40, 0, TEXTE_ON + 14, FIN, 10)
 
 
 def interrupteur(ob, etats):
@@ -413,12 +445,14 @@ def construire_guirlandes(coll):
     groupes = {}
     for i, a in enumerate(EL['ampoules']):
         x, y = a['p']
-        t = 30 if a['g'] != 'sapins' else 26
-        g = groupes.setdefault(a['g'], collection("Guirlande " + a['g'], coll))
+        t = {'sapins': 26, 'feuilles': 24}.get(a['g'], 30)
+        if a['g'] not in groupes:                      # la collection n'est créée qu'une fois par groupe
+            groupes[a['g']] = collection("Guirlande " + a['g'], coll)
+        g = groupes[a['g']]
         ob = plan(f"Ampoule_{a['g']}_{i:03d}", "ampoule_" + a['c'], (x - t / 2, y - t / 2, x + t / 2, y + t / 2), g, z=0.007)
         f_on = passage(x, delai=4 + i % 3)
         allumer(ob, f_on)
-        if a['g'] == 'sapins' or i % 3 == 0:                          # certaines ampoules clignotent
+        if a['g'] in ('sapins', 'feuilles') or i % 3 == 0:            # certaines ampoules clignotent
             periode = random.choice((20, 24, 30, 40))
             for ax in (0, 1):
                 sinus(ob, 'scale', ax, 0.35, periode, random.uniform(0, periode), f_on + 8, FIN, 6)

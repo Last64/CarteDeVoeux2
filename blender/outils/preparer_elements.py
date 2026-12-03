@@ -21,7 +21,61 @@ def save_rgba(name, rgb, a):
 def blur(a, s): return cv2.GaussianBlur(a, (0,0), s)
 
 # ---------- néons
-def neon(nom, coeur_hex, halo_hex, mode, pad=44, largeur=5, sigma=13, force=1.0, dil=5):
+def runs(ligne):
+    """Segments [début, fin] des pixels pleins d'une ligne de l'image."""
+    xs = np.where(ligne)[0]
+    if len(xs) == 0: return []
+    coupes = np.where(np.diff(xs) > 1)[0]
+    debuts = np.concatenate([[xs[0]], xs[coupes + 1]]); fins = np.concatenate([xs[coupes], [xs[-1]]])
+    return list(zip(debuts, fins))
+
+def bezier(p0, p1, p2, p3, n=40):
+    t = np.linspace(0, 1, n)[:, None]
+    return (1-t)**3*p0 + 3*(1-t)**2*t*p1 + 3*(1-t)*t**2*p2 + t**3*p3
+
+def fermer_zero(al, remonte=4, creux_ext=40):
+    """Le 0 du dessin est ouvert en bas (la rivière en sort) : en néon, il se lisait comme un « ∩ ».
+    On dessine un fond arrondi qui relie les deux jambes en suivant leur direction :
+    - creux_ext : de combien le bas du 0 descend sous le bas des jambes (40 px : il dépasse à peine la ligne
+      des autres chiffres, comme les lettres rondes en typographie) ;
+    - le trait du bas a la même épaisseur que celui du haut du 0.
+    Renvoie le masque fermé (un peu plus haut que l'original, à cause de ce dépassement)."""
+    h, w = al.shape
+    lignes = np.where(al.any(1))[0]
+    y_haut, y_bas = lignes[0], lignes[-1]
+    yj = y_bas - remonte                               # ligne où l'on raccorde le fond arrondi
+    segs = runs(al[yj])
+    assert len(segs) == 2, "le 0 devrait avoir 2 jambes"
+    (g_ext, g_int), (d_int, d_ext) = segs
+    def bord(y, quel):                                 # x d'un bord de jambe à la ligne y
+        s = runs(al[y]); return s[0][0] if quel == 'g_ext' else s[0][1] if quel == 'g_int' else s[1][0] if quel == 'd_int' else s[1][1]
+    def direction(quel):                               # direction du bord vers le bas (tangente)
+        x1, x0 = bord(yj, quel), bord(yj - 30, quel)
+        v = np.array([x1 - x0, 30.0]); return v / np.hypot(*v)
+    trous = [y for y in range(y_haut, yj) if len(runs(al[y])) == 2]
+    epaisseur = trous[0] - y_haut                      # épaisseur du trait en haut du 0
+    creux_int = max(creux_ext - epaisseur, 6)
+    def courbe(xg, xd, dg, dd, creux):
+        p0 = np.array([xg, yj], float); p3 = np.array([(xg + xd) / 2, yj + creux], float)
+        q0 = np.array([xd, yj], float)
+        k1, k2 = creux * 0.6, (xd - xg) / 2 * 0.55
+        gauche = bezier(p0, p0 + dg * k1, p3 - np.array([k2, 0]), p3)
+        droite = bezier(p3, p3 + np.array([k2, 0]), q0 + dd * k1, q0)
+        return np.vstack([gauche, droite[1:]])
+    ext = courbe(g_ext, d_ext, direction('g_ext'), direction('d_ext'), creux_ext)
+    inte = courbe(g_int, d_int, direction('g_int'), direction('d_int'), creux_int)
+    H = int(yj + creux_ext + 4)
+    ferme = np.zeros((max(H, h), w), np.uint8)
+    ferme[:yj + 1] = al[:yj + 1]                        # le 0 d'origine jusqu'au raccord
+    fond = np.vstack([ext, inte[::-1]])                # le fond : entre la courbe extérieure et l'intérieure
+    fond = np.vstack([[[g_ext, yj - 2]], fond, [[g_int, yj - 2]]])
+    cv2.fillPoly(ferme, [np.round(fond).astype(np.int32)], 1)
+    # côté droit : relier aussi au-dessus du raccord (2 px) pour ne pas laisser de couture
+    cv2.fillPoly(ferme, [np.round(np.array([[d_int, yj - 2], [d_ext, yj - 2], [d_ext, yj + 1], [d_int, yj + 1]])).astype(np.int32)], 1)
+    cv2.fillPoly(ferme, [np.round(np.array([[g_ext, yj - 2], [g_int, yj - 2], [g_int, yj + 1], [g_ext, yj + 1]])).astype(np.int32)], 1)
+    return ferme
+
+def neon(nom, coeur_hex, halo_hex, mode, pad=44, largeur=5, sigma=13, force=1.0, dil=5, fermer=False, epais=0):
     if mode == 'plein':   # le texte : on reprend les lettres fines du dessin imprimé
         x0,y0,x1,y1 = INFO[nom]['box']
         g = np.array(Image.open(os.path.join(SRC,'impression','carte-a-imprimer.png')).convert('L'))[y0:y1, x0:x1]
@@ -29,7 +83,11 @@ def neon(nom, coeur_hex, halo_hex, mode, pad=44, largeur=5, sigma=13, force=1.0,
     else:
         im = np.array(Image.open(os.path.join(CAL, nom+'.png')).convert('RGBA'))
         al = (im[:,:,3] > 128).astype(np.uint8)
-    al = np.pad(al, pad)
+    h0 = al.shape[0]
+    if fermer: al = fermer_zero(al)
+    bas = al.shape[0] - h0                     # le 0 fermé descend un peu plus bas que le dessin
+    al = np.pad(al, pad)                       # (le 0 fermé est déjà plus haut : la marge reste la même)
+    if epais: al = cv2.dilate(al, np.ones((3, 3), np.uint8), iterations=epais)   # traits plus épais (texte)
     if mode == 'contour':
         k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(largeur,largeur))
         coeur = cv2.morphologyEx(al, cv2.MORPH_GRADIENT, k).astype(np.float32)
@@ -43,11 +101,12 @@ def neon(nom, coeur_hex, halo_hex, mode, pad=44, largeur=5, sigma=13, force=1.0,
     rgb = hexc(coeur_hex)*w + hexc(halo_hex)*(1-w)
     save_rgba('neon_'+nom, rgb, a)
     x0,y0,x1,y1 = INFO[nom]['box']
-    out['neon_'+nom] = [x0-pad, y0-pad, x1+pad, y1+pad]
+    out['neon_'+nom] = [x0-pad, y0-pad, x1+pad, y1+pad+bas]
 
 for c in ('chiffre_2a','chiffre_0','chiffre_2b','chiffre_7'):
-    neon(c, '#fff6d6', '#ffae2b', 'contour', largeur=7, sigma=14)
-neon('texte', '#f2fbff', '#4fc3ff', 'plein', pad=30, sigma=7, force=0.55, dil=1)
+    neon(c, '#fff6d6', '#ffae2b', 'contour', largeur=7, sigma=14, fermer=(c == 'chiffre_0'))
+# « Meilleurs Voeux » : lettres un peu plus épaisses et vraie lueur bleue, pour briller autant que le 2027
+neon('texte', '#f7fdff', '#5ccbff', 'plein', pad=44, sigma=10, force=1.0, dil=3, epais=1)
 
 # ---------- texture radiale générique
 def radial(name, size, core_hex, halo_hex, r_core, r_glow, core_white=0.0):
@@ -216,6 +275,17 @@ for nom,n in (('sapin_1',8),('sapins_2',18)):
         i=random.randrange(len(xs_)); q=(x0+xs_[i],y0+ys[i])
         if all(np.hypot(q[0]-r[0],q[1]-r[1])>22 for r in pris): pris.append(q)
     for k,q in enumerate(pris): amp.append({'p':[float(q[0]),float(q[1])],'c':COUL[k%4],'g':'sapins'})
+# à gauche, les vignes et les feuilles restaient dans le noir : une guirlande court sur la crête de la colline
+# et de petites lumières chaudes sont accrochées dans la treille (comme les sapins, mais en blanc chaud et or).
+for p in le_long(contour_haut('vignes', decal=5), 36): amp.append({'p':p,'c':'chaud','g':'vignes'})
+im=np.array(Image.open(os.path.join(CAL,'feuilles.png')).convert('RGBA'))[:,:,3]>128
+im=cv2.erode(im.astype(np.uint8),np.ones((11,11),np.uint8))
+ys,xs_=np.where(im); x0,y0,_,_=INFO['feuilles']['box']; pris=[]
+for _ in range(4000):
+    if len(pris)>=12: break
+    i=random.randrange(len(xs_)); q=(x0+xs_[i],y0+ys[i])
+    if all(np.hypot(q[0]-r[0],q[1]-r[1])>34 for r in pris): pris.append(q)
+for k,q in enumerate(pris): amp.append({'p':[float(q[0]),float(q[1])],'c':('or','chaud')[k%2],'g':'feuilles'})
 out['ampoules']=amp
 json.dump(out, default=float, fp=open(os.path.join(DST,'elements.json'),'w'), indent=1)
 print(len(win),'fenêtres', len(amp),'ampoules')
